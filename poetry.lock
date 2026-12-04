@@ -101,6 +101,27 @@ argon2 = ["argon2-cffi (>=23.1.0)"]
 bcrypt = ["bcrypt (>=4.1.1)"]
 
 [[package]]
+name = "django-phonenumber-field"
+version = "9.0.0"
+description = "An international phone number field for django models."
+optional = false
+python-versions = ">=3.11"
+groups = ["main"]
+files = [
+    {file = "django_phonenumber_field-9.0.0-py3-none-any.whl", hash = "sha256:53731bf139ba82004aff6087ccdd55f8ba5c4e11c623557cc1873eeed46eba2a"},
+    {file = "django_phonenumber_field-9.0.0.tar.gz", hash = "sha256:b4a641fc8ae3fdec7aeaf28e3af92bb8d36aefad085b955420807de7e8d37abe"},
+]
+
+[package.dependencies]
+Django = ">=5.2"
+phonenumberslite = {version = ">=7.0.2", optional = true, markers = "extra == \"phonenumberslite\""}
+
+[package.extras]
+babel = ["Babel"]
+phonenumbers = ["phonenumbers (>=7.0.2)"]
+phonenumberslite = ["phonenumberslite (>=7.0.2)"]
+
+[[package]]
 name = "djangorestframework"
 version = "3.18.3"
 description = "Web APIs for Django, made easy."
@@ -237,6 +258,18 @@ files = [
 hyperscan = ["hyperscan (>=0.7)"]
 optional = ["typing-extensions (>=4)"]
 re2 = ["google-re2 (>=1.1)"]
+
+[[package]]
+name = "phonenumberslite"
+version = "9.0.45"
+description = "Python version of Google's common library for parsing, formatting, storing and validating international phone numbers."
+optional = false
+python-versions = ">=2.5"
+groups = ["main"]
+files = [
+    {file = "phonenumberslite-9.0.45-py2.py3-none-any.whl", hash = "sha256:b65896dbd569cfe26aebec652a25b922746a2da7e211567c5bc678f26e4a113e"},
+    {file = "phonenumberslite-9.0.45.tar.gz", hash = "sha256:7c0267f7481ed8af4ad211b1678c82473559c6e0655e0f1522baac7e59a99af9"},
+]
 
 [[package]]
 name = "pillow"
@@ -554,4 +587,4 @@ files = [
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.14"
-content-hash = "2bab0ca3d9e2d2f211e265b69adbb178b6e1bedfca92f0e7079e4a83eaadfc09"
+content-hash = "4478e4d2002ae8b9be26dc282ea9493dc136319e59cdbbd8863f02f52a5c792e"
