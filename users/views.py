@@ -1,9 +1,8 @@
-from rest_framework.generics import CreateAPIView, UpdateAPIView, RetrieveAPIView
-from .models import User
+from rest_framework.generics import CreateAPIView, DestroyAPIView, RetrieveAPIView, UpdateAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 
-from .permission import IsOwnProfile
-from .serializers import UserRegisterSerializer, UserOwnerSerializer
+from .models import User
+from .serializers import UserOwnerSerializer, UserRegisterSerializer
 
 
 class UserCreateAPIView(CreateAPIView):
@@ -34,7 +33,17 @@ class UserUpdateApiView(UpdateAPIView):
     """Позволяет просматривать и редактировать данные пользователя только владельцу."""
 
     serializer_class = UserOwnerSerializer
-    permission_classes = [IsAuthenticated, IsOwnProfile]
+    permission_classes = [IsAuthenticated]
+
+    def get_object(self):
+        return self.request.user
+
+
+class UserDestroyApiView(DestroyAPIView):
+    """Позволяет владельцу удалить свой профиль"""
+
+    serializer_class = UserOwnerSerializer
+    permission_classes = [IsAuthenticated]
 
     def get_object(self):
         return self.request.user
