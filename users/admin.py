@@ -1,8 +1,8 @@
 from django.contrib import admin
-from config.settings import AUTH_USER_MODEL
+from users.models import User
 from habits.models import Habit
 
-@admin.register(AUTH_USER_MODEL)
+@admin.register(User)
 class UserAdmin(admin.ModelAdmin):
     list_filter = ("id", "email")
     exclude = ("password",)
