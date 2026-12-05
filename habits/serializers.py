@@ -5,6 +5,7 @@ from habits.models import Habit
 
 class HabitSerializer(serializers.ModelSerializer):
     """Сериализатор для описания привычек пользователя"""
+
     class Meta:
         model = Habit
         fields = (
@@ -40,14 +41,16 @@ class HabitSerializer(serializers.ModelSerializer):
         is_nice = attrs.get("is_nice", getattr(self.instance, "is_nice", False))
 
         if is_nice and (prize or associated_habit):
-            raise serializers.ValidationError("У приятной привычки не может быть вознаграждения или связанной привычки.")
+            raise serializers.ValidationError(
+                "У приятной привычки не может быть вознаграждения или связанной привычки."
+            )
         if prize and associated_habit:
-            raise serializers.ValidationError("не должно быть заполнено одновременно вознаграждение и связанная привычка")
+            raise serializers.ValidationError(
+                "не должно быть заполнено одновременно вознаграждение и связанная привычка"
+            )
         if associated_habit:
             if not associated_habit.is_nice:
-                raise serializers.ValidationError("В связанные привычки могут попадать только привычки с признаком приятной привычки")
+                raise serializers.ValidationError(
+                    "В связанные привычки могут попадать только привычки с признаком приятной привычки"
+                )
         return attrs
-
-
-
-

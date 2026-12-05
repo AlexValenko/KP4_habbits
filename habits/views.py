@@ -1,5 +1,6 @@
-from rest_framework.generics import CreateAPIView, RetrieveAPIView, UpdateAPIView, DestroyAPIView, ListAPIView
+from rest_framework.generics import CreateAPIView, DestroyAPIView, ListAPIView, RetrieveAPIView, UpdateAPIView
 from rest_framework.permissions import IsAuthenticated
+
 from habits.models import Habit
 from habits.serializers import HabitSerializer
 
@@ -39,6 +40,7 @@ class HabitListAPIView(ListAPIView):
 
 class HabitUpdateAPIView(UpdateAPIView):
     """Позволяет владельцу редактировать свою привычку"""
+
     serializer_class = HabitSerializer
     permission_classes = [IsAuthenticated]
 
@@ -49,6 +51,7 @@ class HabitUpdateAPIView(UpdateAPIView):
 
 class HabitDestroyAPIView(DestroyAPIView):
     """Позволяет владельцу удалить свою привычку"""
+
     serializer_class = HabitSerializer
     permission_classes = [IsAuthenticated]
 
