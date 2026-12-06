@@ -170,6 +170,32 @@ class HabitCreationAPITestCase(APITestCase):
             "У приятной привычки не может быть вознаграждения или связанной привычки.",
         )
 
+    def test_cannot_unset_is_nice_for_associated_habit(self):
+        """Нельзя снять признак приятной привычки, пока на неё ссылается другая."""
+        nice_habit = Habit.objects.create(
+            user=self.user,
+            action="Послушать музыку",
+            place="Дома",
+            time="18:00",
+            time_seconds=60,
+            is_nice=True,
+        )
+
+        del self.data["prize"]
+        Habit.objects.create(user=self.user, associated_habit=nice_habit, **self.data)
+
+        url = reverse("habits:habits_update", kwargs={"pk": nice_habit.pk})
+        response = self.client.patch(url, {"is_nice": False}, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            response.json()["is_nice"][0],
+            "Эта привычка используется как связанная. Сначала уберите связь.",
+        )
+
+        nice_habit.refresh_from_db()
+        self.assertTrue(nice_habit.is_nice)
+
 
 class HabitPermissionsAPITestCase(APITestCase):
     """Тест кейс для проверки прав доступа к привычкам"""
@@ -311,3 +337,17 @@ class HabitPermissionsAPITestCase(APITestCase):
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_habit_list_pagination(self):
+        """Проверка пагинатора, limit=1 и offset=1 - пользователь получает только вторую привычку."""
+        self.client.force_authenticate(user=self.user1)
+        url = reverse("habits:habits_list")
+
+        response = self.client.get(url, {"limit": 1, "offset": 1})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        data = response.json()
+
+        self.assertEqual(data["count"], 2)
+        self.assertEqual(len(data["results"]), 1)
+        self.assertEqual(data["results"][0]["id"], self.habit2.pk)

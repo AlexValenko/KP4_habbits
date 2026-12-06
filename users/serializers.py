@@ -28,3 +28,4 @@ class UserOwnerSerializer(serializers.ModelSerializer):
             "is_staff",
             "date_joined",
         )
+        read_only_fields = ("is_staff", "is_active", "date_joined")
