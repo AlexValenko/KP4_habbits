@@ -169,3 +169,145 @@ class HabitCreationAPITestCase(APITestCase):
             response.json()["non_field_errors"][0],
             "У приятной привычки не может быть вознаграждения или связанной привычки.",
         )
+
+
+class HabitPermissionsAPITestCase(APITestCase):
+    """Тест кейс для проверки прав доступа к привычкам"""
+
+    def setUp(self):
+        """Подготовка перед запуском каждого теста - создание пользователей, их привычек"""
+        self.user1 = User.objects.create(email="user1@user.com")
+
+        self.url = reverse("habits:habits_create")
+        self.data = {
+            "action": "User 1 habit 1",
+            "place": "Кабинет",
+            "time": "17:00",
+            "prize": "Выпить чашку кофе",
+            "interval_days": 7,
+            "time_seconds": 120,
+            "is_public": True,
+        }
+        self.habit1 = Habit.objects.create(user=self.user1, **self.data)
+
+        self.data = {
+            "action": "User 1 habit 2",
+            "place": "Дом",
+            "time": "12:00",
+            "interval_days": 1,
+            "time_seconds": 60,
+            "is_public": False,
+        }
+        self.habit2 = Habit.objects.create(user=self.user1, **self.data)
+
+        self.user2 = User.objects.create(email="user2@user.com")
+        self.client.force_authenticate(user=self.user2)
+
+        self.url = reverse("habits:habits_create")
+        self.data = {
+            "action": "User 2 habit 1",
+            "place": "Место",
+            "time": "00:00",
+            "interval_days": 1,
+            "time_seconds": 60,
+            "is_public": True,
+        }
+        self.habit3 = Habit.objects.create(user=self.user2, **self.data)
+
+    def test_list_habit_user1(self):
+        """Тестирование отображения списка привычек для пользователя 1"""
+
+        self.client.force_authenticate(user=self.user1)
+        url = reverse("habits:habits_list")
+
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        response_data = response.json()
+
+        self.assertEqual(response_data["count"], 2)
+        self.assertEqual(response_data["results"][0]["action"], "User 1 habit 1")
+        self.assertEqual(response_data["results"][1]["action"], "User 1 habit 2")
+
+    def test_list_habit_user2(self):
+        """Тестирование отображения списка привычек для пользователя 2"""
+
+        self.client.force_authenticate(user=self.user2)
+        url = reverse("habits:habits_list")
+
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        response_data = response.json()
+
+        self.assertEqual(response_data["count"], 1)
+        self.assertEqual(response_data["results"][0]["action"], "User 2 habit 1")
+
+    def test_public_list_habit_user2(self):
+        """Тестирование отображения списка публичных привычек для пользователя 2"""
+
+        self.client.force_authenticate(user=self.user2)
+        url = reverse("habits:public_habits_list")
+
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        response_data = response.json()
+
+        self.assertEqual(response_data["count"], 2)
+        self.assertEqual(response_data["results"][0]["action"], "User 1 habit 1")
+        self.assertEqual(response_data["results"][1]["action"], "User 2 habit 1")
+
+    def test_user1_can_delete_his_habit(self):
+        """Тестирование успешного удаления своей привычки"""
+        self.client.force_authenticate(user=self.user1)
+        url = reverse("habits:habits_delete", kwargs={"pk": self.habit1.pk})
+
+        response = self.client.delete(url)
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+
+        # Затем проверка, что в списке осталась только одна привычка
+        url = reverse("habits:habits_list")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        response_data = response.json()
+
+        self.assertEqual(response_data["count"], 1)
+        self.assertEqual(response_data["results"][0]["action"], "User 1 habit 2")
+
+    def test_user_cannot_update_another_users_habit(self):
+        """Второй пользователь не может изменить привычку первого."""
+        self.client.force_authenticate(user=self.user2)
+        url = reverse("habits:habits_update", kwargs={"pk": self.habit1.pk})
+
+        response = self.client.patch(url, {"place": "Детская"}, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.habit1.refresh_from_db()
+        self.assertEqual(self.habit1.place, "Кабинет")
+
+    def test_user_cannot_delete_another_users_habit(self):
+        """Второй пользователь не может удалить привычку первого."""
+        self.client.force_authenticate(user=self.user2)
+        url = reverse("habits:habits_delete", kwargs={"pk": self.habit1.pk})
+
+        response = self.client.delete(url)
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertTrue(Habit.objects.filter(pk=self.habit1.pk).exists())
+
+    def test_user_can_retrieve_own_habit(self):
+        """Владелец может посмотреть свою привычку по ID."""
+        self.client.force_authenticate(user=self.user1)
+        url = reverse("habits:habits_retrieve", kwargs={"pk": self.habit1.pk})
+
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.json()["id"], self.habit1.pk)
+
+    def test_user_cannot_retrieve_another_users_habit(self):
+        """Второй пользователь не может открыть чужую привычку по ID."""
+        self.client.force_authenticate(user=self.user2)
+        url = reverse("habits:habits_retrieve", kwargs={"pk": self.habit1.pk})
+
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
