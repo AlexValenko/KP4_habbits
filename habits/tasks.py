@@ -1,13 +1,14 @@
-from celery import shared_task
+import json
 from datetime import timedelta
+
+from celery import shared_task
+from django.conf import settings
 from django.utils import timezone
+from django_celery_beat.models import CrontabSchedule, PeriodicTask
 
 from habits.models import Habit
 from habits.services import send_telegram_message
-import json
 
-from django.conf import settings
-from django_celery_beat.models import CrontabSchedule, PeriodicTask
 
 @shared_task
 def send_habit_reminder(habit_id):
@@ -28,8 +29,9 @@ def send_habit_reminder(habit_id):
     if days_passed < 0 or days_passed % habit.interval_days != 0:
         return
 
-    text = f"Напоминание о вашей привычке: \"Я буду {habit.action} в {habit.time} в {habit.place}.\""
+    text = f'Напоминание о вашей привычке: "Я буду {habit.action} в {habit.time} в {habit.place}."'
     send_telegram_message(habit.user.telegram_chat_id, text)
+
 
 @shared_task
 def sync_habit_schedules():
