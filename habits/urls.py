@@ -2,8 +2,14 @@ from django.urls import path
 
 from habits.apps import HabitsConfig
 
-from .views import (HabitCreateApiView, HabitDestroyAPIView, HabitListAPIView, HabitPublicListAPIView,
-                    HabitRetrieveApiView, HabitUpdateAPIView)
+from .views import (
+    HabitCreateApiView,
+    HabitDestroyAPIView,
+    HabitListAPIView,
+    HabitPublicListAPIView,
+    HabitRetrieveApiView,
+    HabitUpdateAPIView,
+)
 
 app_name = HabitsConfig.name
 

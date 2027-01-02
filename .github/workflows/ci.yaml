@@ -1,0 +1,61 @@
+name: Project CI
+
+on:
+  push:
+  pull_request:
+    branches:
+      - develop
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get project files
+        uses: actions/checkout@v5
+
+      - name: Create test environment
+        run: |
+          cat > .env <<'EOF'
+          SECRET_KEY=ci-test-key
+          DEBUG=True
+          NAME=habits_db
+          DB_USER=habits_user
+          PASSWORD=ci-test-password
+          HOST=db
+          PORT=5432
+          REDIS_CACHE_URL=redis://redis:6379/1
+          CELERY_BROKER_URL=redis://redis:6379/0
+          CELERY_RESULT_BACKEND=redis://redis:6379/2
+          EOF
+
+      - name: Build Docker image
+        run: docker compose build web
+
+      - name: Start database and Redis
+        run: docker compose up -d db redis
+
+      - name: Check database readiness
+        run: |
+          for i in {1..30}; do
+            if docker compose exec -T db pg_isready -U habits_user -d habits_db; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+
+      - name: Run Django tests
+        run: docker compose run --rm --no-deps web python manage.py test
+
+      - name: Run Flake8
+        run: docker compose run --rm --no-deps web flake8 config habits users manage.py
+
+      - name: Check Black
+        run: docker compose run --rm --no-deps web black --check config habits users manage.py
+
+      - name: Check isort
+        run: docker compose run --rm --no-deps web isort --check-only config habits users manage.py
