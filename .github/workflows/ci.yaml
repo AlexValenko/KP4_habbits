@@ -99,7 +99,7 @@ jobs:
           ln -sfn /home/alex/habits-deploy/.env .env
 
           compose_prod() {
-            docker compose -p habits-prod -f compose.yaml -f compose.prod.yaml "$@"
+          docker compose -p habits-prod -f compose.yaml -f compose.prod.yaml "$@" </dev/null
           }
 
           compose_prod pull db redis nginx
@@ -110,4 +110,5 @@ jobs:
           compose_prod up -d --no-build --pull never
           compose_prod restart nginx
           compose_prod ps
+          echo "Deployment completed"
           REMOTE
