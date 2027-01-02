@@ -22,7 +22,8 @@ dependencies = [
     "eventlet (>=0.41.4,<0.42.0)",
     "redis (>=8.2.0,<9.0.0)",
     "django-celery-beat (==2.9.0)",
-    "drf-yasg (>=1.21.18,<2.0.0)"
+    "drf-yasg (>=1.21.18,<2.0.0)",
+    "gunicorn (>=27.0.1,<28.0.0)"
 ]
 
 
@@ -39,6 +40,7 @@ lint = [
 
 
 [tool.isort]
+profile = "black"
 line_length = 119
 
 [tool.black]

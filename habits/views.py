@@ -24,6 +24,9 @@ class HabitRetrieveApiView(RetrieveAPIView):
 
     def get_queryset(self):
         """Выбирает только привычки текущего пользователя"""
+        if getattr(self, "swagger_fake_view", False):
+            return Habit.objects.none()
+
         return Habit.objects.filter(user=self.request.user)
 
 
@@ -35,6 +38,9 @@ class HabitListAPIView(ListAPIView):
 
     def get_queryset(self):
         """Выбирает только привычки текущего пользователя"""
+        if getattr(self, "swagger_fake_view", False):
+            return Habit.objects.none()
+
         return Habit.objects.filter(user=self.request.user).order_by("created_at", "pk")
 
 
@@ -46,6 +52,9 @@ class HabitUpdateAPIView(UpdateAPIView):
 
     def get_queryset(self):
         """Выбирает только привычки текущего пользователя"""
+        if getattr(self, "swagger_fake_view", False):
+            return Habit.objects.none()
+
         return Habit.objects.filter(user=self.request.user)
 
 
@@ -57,6 +66,9 @@ class HabitDestroyAPIView(DestroyAPIView):
 
     def get_queryset(self):
         """Выбирает только привычки текущего пользователя"""
+        if getattr(self, "swagger_fake_view", False):
+            return Habit.objects.none()
+
         return Habit.objects.filter(user=self.request.user)
 
 
