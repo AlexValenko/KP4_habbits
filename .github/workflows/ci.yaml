@@ -59,3 +59,55 @@ jobs:
 
       - name: Check isort
         run: docker compose run --rm --no-deps web isort --check-only config habits users manage.py
+
+  deploy:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/task2-deploy'
+    runs-on: ubuntu-latest
+
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+
+    steps:
+      - name: Get project files
+        uses: actions/checkout@v5
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+
+      - name: Upload project
+        shell: bash
+        run: |
+          set -euo pipefail
+          release="/home/alex/habits-deploy/releases/$GITHUB_SHA"
+          ssh -o BatchMode=yes "$SSH_USER@$SSH_HOST" "mkdir -p '$release'"
+          git archive --format=tar HEAD | ssh -o BatchMode=yes "$SSH_USER@$SSH_HOST" "tar -xf - -C '$release'"
+
+      - name: Deploy on server
+        run: |
+          ssh -o BatchMode=yes "$SSH_USER@$SSH_HOST" "bash -s -- '$GITHUB_SHA'" <<'REMOTE'
+          set -e
+          cd "/home/alex/habits-deploy/releases/$1"
+          ln -sfn /home/alex/habits-deploy/.env .env
+
+          compose_prod() {
+            docker compose -p habits-prod -f compose.yaml -f compose.prod.yaml "$@"
+          }
+
+          compose_prod pull db redis nginx
+          compose_prod build web
+          compose_prod up -d --wait db redis
+          compose_prod run --rm --no-deps --pull never web python manage.py migrate
+          compose_prod run --rm --no-deps --pull never web python manage.py collectstatic --noinput
+          compose_prod up -d --no-build --pull never
+          compose_prod restart nginx
+          compose_prod ps
+          REMOTE
